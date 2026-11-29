@@ -2,7 +2,10 @@
 # This is the default assemble script
 # It does NOT copy HTML files or generate info.html yet
 
-echo "Running default assemble script..."
+#echo "Running default assemble script..."
+cp -Rf /tmp/src/*.html .
+
+echo "$(date '+%F') Your info.html is working if you see this. " > info.html
 
 # Source the default assemble from the builder image
 if [ -f /usr/libexec/s2i/assemble ]; then
