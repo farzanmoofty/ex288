@@ -6,13 +6,15 @@
 - The application is named: **greetapp**
 - Once deployed, the application is running and available at `http://greet.apps-crc.testing/`
 - You have used the application to create and save a pastebin entry containing the text:
-
   This is an OpenShift Demo!
+- Git repo: https://github.com/farzanmoofty/ex288.git  git@github.com:farzanmoofty/ex288.git
+- Branch: develop
+- Directory: nodejs-helloworld
   
 - Note that application dependencies are available from the registry located at:
  http://nexus-common.apps.na410.prod.nextcle.com/repository/nodejs
 
- Nodejs image: openshift/nodejs:20-ubi9
+ Nodejs image: openshift/nodejs:22-minimal-ubi8 or openshift/nodejs:20-ubi9
   
   You will need to pass that to the build environment via the `npm_config_registry` parameter.
 

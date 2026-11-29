@@ -1,0 +1,10 @@
+APPLICATION_NAME=multiapp
+MYSQL_DATABASE=mydb_dev
+MYSQL_USER=dev_user
+MYSQL_STORAGE=2Gi
+MYSQL_IMAGE=registry.redhat.io/rhel8/mysql-80:latest  #docker.io/library/mysql
+MYSQL_PASSWORD=Passw0rd
+QUOTES_IMAGE=quay.io/redhattraining/famous-quotes:latest
+#QUOTES_USER=user
+#QUOTES_DATABASE=mydb
+#QUOTES_PASSWORD=Passw0rd

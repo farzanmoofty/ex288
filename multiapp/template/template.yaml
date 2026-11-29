@@ -1,0 +1,220 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: multiapp
+  annotations:
+    description: Quotes frontend with a MySQL backend
+ 
+parameters:
+  - name: APPLICATION_NAME
+    displayName: Application name
+    value: multiapp
+    required: true
+ 
+  - name: MYSQL_DATABASE
+    displayName: MySQL database
+    value: mydb
+    required: true
+ 
+  - name: MYSQL_USER
+    displayName: MySQL user
+    value: user
+    required: true
+ 
+  - name: MYSQL_PASSWORD
+    displayName: MySQL password
+    generate: expression
+    from: "[a-zA-Z0-9]{20}"
+    required: true
+ 
+  - name: MYSQL_IMAGE
+    displayName: MySQL image
+    value: registry.redhat.io/rhel8/mysql-80:latest
+    required: true
+ 
+  - name: QUOTES_IMAGE
+    displayName: Quotes image
+    value: quay.io/redhattraining/famous-quotes:latest
+    required: true
+ 
+  - name: MYSQL_STORAGE
+    displayName: MySQL storage
+    value: 5Gi
+    required: true
+ 
+objects:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: ${APPLICATION_NAME}-mysql
+    type: Opaque
+    stringData:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+ 
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: ${APPLICATION_NAME}-mysql-data
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: ${MYSQL_STORAGE}
+ 
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: mysql
+      labels:
+        app: ${APPLICATION_NAME}
+        component: mysql
+    spec:
+      replicas: 1
+      strategy:
+        type: Recreate
+      selector:
+        matchLabels:
+          app: ${APPLICATION_NAME}
+          component: mysql
+      template:
+        metadata:
+          labels:
+            app: ${APPLICATION_NAME}
+            component: mysql
+        spec:
+          containers:
+            - name: mysql
+              image: ${MYSQL_IMAGE}
+              ports:
+                - name: mysql
+                  containerPort: 3306
+              envFrom:
+                - secretRef:
+                    name: ${APPLICATION_NAME}-mysql
+              readinessProbe:
+                tcpSocket:
+                  port: mysql
+                initialDelaySeconds: 10
+                periodSeconds: 5
+              livenessProbe:
+                tcpSocket:
+                  port: mysql
+                initialDelaySeconds: 30
+                periodSeconds: 10
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+                limits:
+                  cpu: "1"
+                  memory: 1Gi
+              volumeMounts:
+                - name: mysql-data
+                  mountPath: /var/lib/mysql/data
+          volumes:
+            - name: mysql-data
+              persistentVolumeClaim:
+                claimName: ${APPLICATION_NAME}-mysql-data
+ 
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: mysql
+      labels:
+        app: ${APPLICATION_NAME}
+        component: mysql
+    spec:
+      ports:
+        - name: mysql
+          port: 3306
+          targetPort: mysql
+      selector:
+        app: ${APPLICATION_NAME}
+        component: mysql
+ 
+  - apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: quotes
+      labels:
+        app: ${APPLICATION_NAME}
+        component: quotes
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: ${APPLICATION_NAME}
+          component: quotes
+      template:
+        metadata:
+          labels:
+            app: ${APPLICATION_NAME}
+            component: quotes
+        spec:
+          containers:
+            - name: quotes
+              image: ${QUOTES_IMAGE}
+              ports:
+                - name: http
+                  containerPort: 8000
+              env:
+                - name: QUOTES_HOSTNAME
+                  value: mysql
+                - name: QUOTES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APPLICATION_NAME}-mysql
+                      key: MYSQL_USER
+                - name: QUOTES_DATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APPLICATION_NAME}-mysql
+                      key: MYSQL_DATABASE
+                - name: QUOTES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${APPLICATION_NAME}-mysql
+                      key: MYSQL_PASSWORD
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+ 
+  - apiVersion: v1
+    kind: Service
+    metadata:
+      name: quotes
+      labels:
+        app: ${APPLICATION_NAME}
+        component: quotes
+    spec:
+      ports:
+        - name: http
+          port: 8080
+          targetPort: http
+      selector:
+        app: ${APPLICATION_NAME}
+        component: quotes
+ 
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: quotes
+      labels:
+        app: ${APPLICATION_NAME}
+        component: quotes
+    spec:
+      to:
+        kind: Service
+        name: quotes
+      port:
+        targetPort: http
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect
