@@ -1,0 +1,12 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: hello-world
+spec:
+  port:
+    targetPort: 8080
+  to:
+    kind: ""
+    name: hello-world
+    weight: null
+status: {}

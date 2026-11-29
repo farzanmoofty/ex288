@@ -1,0 +1,25 @@
+environment: dev
+
+replicaCount: 1
+
+image:
+  repository: docker.io/httpd
+  tag: "2.4"
+
+env:
+  APP_COLOR: blue
+  APP_MESSAGE: Hello
+  LOG_LEVEL: debug
+  TRAINING_MODE: "true"
+
+resources:
+  enabled: true
+
+  requests:
+    cpu: 100m
+    memory: 64Mi
+
+  limits:
+    cpu: 200m
+    memory: 128Mi
+

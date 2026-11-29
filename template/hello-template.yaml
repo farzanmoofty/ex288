@@ -1,0 +1,61 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: hello-world-template
+
+parameters:
+- name: ENVIRONMENT
+  displayName: Environment
+  discription: Environment deployed
+  value: dev
+
+objects:
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: hello-world
+  data:
+    MESSAGE: This is ${ENVIRONMENT} environment
+
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: hello-world
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
+        app: hello-world
+    template:
+      metadata:
+        labels:
+          app: hello-world
+      spec:
+        containers:
+        - name: hello-world
+          image: quay.io/practicalopenshift/hello-world
+          envFrom:
+          - configMapRef:
+              name: hello-world
+
+- apiVersion: v1
+  kind: Service
+  metadata:
+    name: hello-world
+  spec:
+    selector:
+      app: hello-world
+    ports:
+    - port: 8080
+      targetPort: 8080
+
+- apiVersion: route.openshift.io/v1
+  kind: Route
+  metadata:
+    name: hello-world
+  spec:
+    to:
+      kind: Service
+      name: hello-world
+    tls:
+      termination: edge

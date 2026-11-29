@@ -1,0 +1,11 @@
+name: hello
+
+replicaCount: 1
+
+image:
+  repository: quay.io/practicalopenshift/hello-world
+  tag: latest
+
+service:
+  port: 8080
+  targetPort: 8080

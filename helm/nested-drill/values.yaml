@@ -1,0 +1,21 @@
+environment: dev
+
+replicaCount: 1
+
+image:
+  repository: docker.io/httpd
+  tag: "2.4"
+
+env:
+  name: APP_COLOR
+  value: blue
+  enabled: true
+  
+  name: LOG_LEVEL
+  value: debug
+  enabled: true
+
+  name: EXPERIMENTAL FEATURE
+  value: debug
+  enabled: false
+
